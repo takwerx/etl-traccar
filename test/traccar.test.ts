@@ -177,3 +177,15 @@ test('getJson: network errors give plain words and never the login', async () =>
     });
     await assert.rejects(getJson('https://t', '/api/devices', 'Bearer s3cret', slow), /did not answer/);
 });
+
+test('getJson: no error text holds the login', async () => {
+    const cases = [reply(401, ''), reply(403, ''), reply(500, ''), reply(200, '<html>'), reply(200, '[]', { 'content-length': String(50 * 1024 * 1024) })];
+    for (const f of cases) {
+        await assert.rejects(getJson('https://t', '/api/devices', 'Bearer s3cret', f), (err: Error) => {
+            assert.ok(err instanceof TraccarError);
+            assert.ok(!err.message.includes('s3cret'));
+            assert.ok(!err.message.includes('Bearer'));
+            return true;
+        });
+    }
+});
