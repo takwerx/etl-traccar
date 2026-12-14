@@ -1,0 +1,27 @@
+{
+    "version": "1.0",
+    "name": "Traccar",
+    "description": "Reads the devices and last positions from a Traccar server and posts each device to the map as a marker. The user picks the channel in CloudTAK.",
+    "compute": {
+        "memory": 512,
+        "timeout": 60
+    },
+    "permissions": [
+        {
+            "resource": "feature:*",
+            "required": true,
+            "description": "Posts one marker per Traccar device to the map"
+        }
+    ],
+    "invocations": {
+        "incoming": {
+            "schedule": {
+                "description": "Polls Traccar on a schedule.",
+                "default": {
+                    "enabled": true,
+                    "schedule": "rate(1 minute)"
+                }
+            }
+        }
+    }
+}
