@@ -1,0 +1,25 @@
+{
+    "name": "etl-traccar",
+    "type": "module",
+    "private": true,
+    "version": "0.1.0",
+    "description": "CloudTAK ETL: posts each Traccar device as a CoT marker",
+    "main": "task.ts",
+    "scripts": {
+        "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives",
+        "build": "tsc --build",
+        "test": "tsc --build && node --test \"dist/test/*.test.js\""
+    },
+    "author": "TAKWERX",
+    "license": "MIT",
+    "devDependencies": {
+        "@types/node": "^24.0.0",
+        "oxlint": "^1.94.0",
+        "oxlint-tsgolint": "^7.0.2007",
+        "typescript": "^7.0.0"
+    },
+    "dependencies": {
+        "@sinclair/typebox": "^0.34.0",
+        "@tak-ps/etl": "^11.2.0"
+    }
+}
