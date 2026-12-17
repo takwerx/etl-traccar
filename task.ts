@@ -11,7 +11,7 @@ import { TraccarError, authHeader, buildMarkers, getJson, isValidCotType, normal
  */
 const InputSchema = Type.Object({
     'TRACCAR_URL': Type.String({
-        description: 'Address of Traccar, for example https://track.example.com'
+        description: 'Address of Traccar, for example https://traccar.example.com'
     }),
     'TOKEN': Type.Optional(Type.String({
         description: 'Traccar access token of a read-only user (Traccar: Account > Token). Preferred over Email and Password.'
@@ -23,7 +23,7 @@ const InputSchema = Type.Object({
         description: 'Traccar password. Used only when Token is empty.'
     })),
     'MAX_AGE_MINUTES': Type.Integer({
-        default: 60,
+        default: 30,
         minimum: 0,
         maximum: 10080,
         description: 'Do not post a device whose last position is older than this. 0 posts every device.'

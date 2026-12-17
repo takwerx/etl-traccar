@@ -21,10 +21,10 @@ A device is skipped when it is disabled in Traccar, has no position, has no GPS 
 
 | Setting | Meaning |
 |---|---|
-| `TRACCAR_URL` | Address of Traccar, for example `https://track.example.com` |
+| `TRACCAR_URL` | Address of Traccar, for example `https://traccar.example.com` |
 | `TOKEN` | Traccar access token (Traccar web UI: Account > Token). Use a read-only Traccar user. |
 | `EMAIL`, `PASSWORD` | Used only when `TOKEN` is empty. |
-| `MAX_AGE_MINUTES` | Default 60. `0` posts every device, however old. |
+| `MAX_AGE_MINUTES` | Default 30. `0` posts every device, however old. |
 | `COT_TYPE` | Default `a-f-G-U-C`. |
 | `DEBUG` | Print skipped devices in the log. |
 

@@ -75,13 +75,13 @@ const COT_TYPE_RE = /^[a-z](-[A-Za-z0-9]+)*$/;
 /** Turn what the operator typed into a clean base URL, or throw a plain-words error. */
 export function normalizeBaseUrl(raw: string): string {
     const text = (raw ?? '').trim();
-    if (!text) throw new TraccarError('Traccar URL is empty. Type the address of Traccar, for example https://track.example.com');
+    if (!text) throw new TraccarError('Traccar URL is empty. Type the address of Traccar, for example https://traccar.example.com');
 
     let url: URL;
     try {
         url = new URL(text);
     } catch {
-        throw new TraccarError('Traccar URL is not a valid address. Use the form https://track.example.com');
+        throw new TraccarError('Traccar URL is not a valid address. Use the form https://traccar.example.com');
     }
 
     if (url.protocol !== 'https:' && url.protocol !== 'http:') {
@@ -108,6 +108,26 @@ export function authHeader(token: string | undefined, email: string | undefined,
 }
 
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
+
+/** Read the body but stop at MAX_BODY_BYTES (counted in bytes, also when there is no content-length). */
+async function readCapped(res: Response, path: string): Promise<string> {
+    if (!res.body) return '';
+
+    const reader = res.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > MAX_BODY_BYTES) {
+            await reader.cancel().catch(() => undefined);
+            throw new TraccarError(`Traccar answer for ${path} is too large.`);
+        }
+        chunks.push(value);
+    }
+    return Buffer.concat(chunks).toString('utf8');
+}
 
 /** GET one Traccar API path. The error text never holds the login. */
 export async function getJson(
@@ -143,8 +163,7 @@ export async function getJson(
     const length = Number(res.headers.get('content-length') ?? '0');
     if (length > MAX_BODY_BYTES) throw new TraccarError(`Traccar answer for ${path} is too large.`);
 
-    const text = await res.text();
-    if (text.length > MAX_BODY_BYTES) throw new TraccarError(`Traccar answer for ${path} is too large.`);
+    const text = await readCapped(res, path);
 
     try {
         return JSON.parse(text);

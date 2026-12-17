@@ -7,7 +7,7 @@ import {
 import type { Options } from '../traccar.js';
 
 const NOW = new Date('2026-12-14T20:00:00Z');
-const OPTS: Options = { maxAgeMinutes: 60, cotType: 'a-f-G-U-C', staleSeconds: 180 };
+const OPTS: Options = { maxAgeMinutes: 30, cotType: 'a-f-G-U-C', staleSeconds: 180 };
 
 function pos(over: Record<string, unknown> = {}): Record<string, unknown> {
     return { id: 1, deviceId: 1, valid: true, fixTime: '2026-12-14T19:59:00Z', latitude: 39.5, longitude: -105.1, altitude: 1600, speed: 10, course: 90, attributes: { batteryLevel: 81 }, ...over };
@@ -18,15 +18,15 @@ function run(devices: unknown[], positions: unknown[], opts: Options = OPTS): Re
 }
 
 test('normalizeBaseUrl: clean forms', () => {
-    assert.equal(normalizeBaseUrl('https://track.example.com'), 'https://track.example.com');
-    assert.equal(normalizeBaseUrl(' https://track.example.com/ '), 'https://track.example.com');
-    assert.equal(normalizeBaseUrl('https://track.example.com/api'), 'https://track.example.com');
+    assert.equal(normalizeBaseUrl('https://traccar.example.com'), 'https://traccar.example.com');
+    assert.equal(normalizeBaseUrl(' https://traccar.example.com/ '), 'https://traccar.example.com');
+    assert.equal(normalizeBaseUrl('https://traccar.example.com/api'), 'https://traccar.example.com');
     assert.equal(normalizeBaseUrl('http://10.0.0.5:8082/api/'), 'http://10.0.0.5:8082');
     assert.equal(normalizeBaseUrl('https://example.com/traccar/'), 'https://example.com/traccar');
 });
 
 test('normalizeBaseUrl: bad forms', () => {
-    for (const bad of ['', '   ', 'track.example.com', 'ftp://x.example.com', 'file:///etc/passwd', 'https://user:pw@track.example.com', 'javascript:alert(1)']) {
+    for (const bad of ['', '   ', 'traccar.example.com', 'ftp://x.example.com', 'file:///etc/passwd', 'https://user:pw@traccar.example.com', 'javascript:alert(1)']) {
         assert.throws(() => normalizeBaseUrl(bad), TraccarError, bad);
     }
 });
@@ -85,6 +85,16 @@ test('buildMarkers: skips with a reason', () => {
     assert.equal(markers.length, 0);
     assert.deepEqual(skipped.map(s => s.deviceId), [1, 2, 3, 4, 5, 6, 7, 8]);
     assert.match(skipped[3].reason, /180 minutes old/);
+});
+
+test('buildMarkers: 30 minute limit. A stored point from a tracker that was offline is not posted as live', () => {
+    const devices = [{ id: 1, name: 'fresh' }, { id: 2, name: 'stored' }];
+    const { markers, skipped } = run(devices, [
+        pos({ deviceId: 1, fixTime: '2026-12-14T19:31:00Z' }),
+        pos({ deviceId: 2, fixTime: '2026-12-14T19:29:00Z' })
+    ]);
+    assert.deepEqual(markers.map(m => m.id), ['traccar-1']);
+    assert.match(skipped[0].reason, /31 minutes old/);
 });
 
 test('buildMarkers: MAX_AGE_MINUTES 0 keeps an old position', () => {
@@ -166,6 +176,23 @@ test('getJson: 401, 403, 500, not JSON, too large', async () => {
     await assert.rejects(getJson('https://t', '/api/devices', 'Bearer s3cret', reply(500, '')), /HTTP 500/);
     await assert.rejects(getJson('https://t', '/api/devices', 'Bearer s3cret', reply(200, '<html>')), /not JSON/);
     await assert.rejects(getJson('https://t', '/api/devices', 'Bearer s3cret', reply(200, '[]', { 'content-length': String(50 * 1024 * 1024) })), /too large/);
+});
+
+test('getJson: body cap counts bytes and works without content-length (chunked)', async () => {
+    // 4 million characters of 3 bytes each = 12 MB. A check on characters (4 million) would let it pass.
+    const bytes = new TextEncoder().encode('€'.repeat(4_000_000));
+    const chunked: FetchFn = async () => new Response(new ReadableStream<Uint8Array>({
+        start(controller) {
+            for (let i = 0; i < bytes.length; i += 64 * 1024) controller.enqueue(bytes.subarray(i, i + 64 * 1024));
+            controller.close();
+        }
+    }), { status: 200 });
+    await assert.rejects(getJson('https://t', '/api/devices', 'Bearer s3cret', chunked), /too large/);
+});
+
+test('getJson: an answer with multi-byte text under the cap still parses', async () => {
+    const f: FetchFn = async () => new Response('[{"id":1,"name":"Fjällräven €"}]', { status: 200 });
+    assert.deepEqual(await getJson('https://t', '/api/devices', 'Bearer s3cret', f), [{ id: 1, name: 'Fjällräven €' }]);
 });
 
 test('getJson: network errors give plain words and never the login', async () => {
