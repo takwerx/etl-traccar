@@ -191,7 +191,7 @@ test('getJson: body cap counts bytes and works without content-length (chunked)'
 });
 
 test('getJson: an answer with multi-byte text under the cap still parses', async () => {
-    const f: FetchFn = async () => new Response('[{"id":1,"name":"Fjällräven €"}]', { status: 200 });
+    const f = reply(200, '[{"id":1,"name":"Fjällräven €"}]');
     assert.deepEqual(await getJson('https://t', '/api/devices', 'Bearer s3cret', f), [{ id: 1, name: 'Fjällräven €' }]);
 });
 
