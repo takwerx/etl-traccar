@@ -40,6 +40,7 @@ Notes:
 
 - A layer under the server-wide "connection 0" cannot post CoT in some CloudTAK versions. Put the layer under a real connection.
 - ETL containers cannot reach private addresses (10.x, 172.16-31.x, 192.168.x) unless an admin adds the host to the ETL egress allow-list. If `TRACCAR_URL` resolves to a private address, allow-list it.
+- Traccar on the same box as CloudTAK does not work. The ETL container cannot reach a service on the console box itself, even when you add its address to the egress allow-list (the error is `EHOSTUNREACH`). Run Traccar on another host, for example a second VM or a cloud server.
 - The login is read from the layer settings and sent only to `TRACCAR_URL`. It is never written to the log. Use `https://`: with `http://` the login travels unencrypted.
 - Tested with Traccar 6.16. Older versions may work. They are not tested.
 
